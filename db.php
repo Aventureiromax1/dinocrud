@@ -4,7 +4,7 @@
 //  Altere os valores abaixo conforme seu ambiente
 // =============================================
 $host    = 'localhost';
-$db      = 'dinossauros_db';
+$db      = 'dinocrud';
 $user    = 'root';
 $pass    = '';
 $charset = 'utf8mb4';

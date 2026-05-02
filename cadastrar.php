@@ -68,12 +68,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Digite o nome do dinossauro em inglês ou português e clique em Buscar para preencher os campos automaticamente.
             </p>
             <div class="autofill-row">
+                <!-- Adicionado o list="dicas-dinos" aqui -->
                 <input
                     type="text"
                     id="autofill-input"
+                    list="dicas-dinos"
                     placeholder="Ex: Tyrannosaurus rex, Triceratops, Velociraptor…"
                     onkeydown="if(event.key==='Enter'){event.preventDefault();buscarDino()}"
                 >
+                
+                <!-- Lista de dicas nativa do HTML -->
+                <datalist id="dicas-dinos">
+                    <option value="Tiranossauro">
+                    <option value="Triceratops">
+                    <option value="Velociraptor">
+                    <option value="Estegossauro">
+                    <option value="Braquiossauro">
+                    <option value="Espinossauro">
+                    <option value="Pterodáctilo">
+                </datalist>
+
                 <button type="button" class="btn btn-primary" onclick="buscarDino()" id="btn-buscar">
                     🔍 Buscar
                 </button>
@@ -245,7 +259,6 @@ function preencherSelect(id, valor) {
             return;
         }
     }
-    // Valor não encontrado — tenta setar mesmo assim
     sel.value = valor;
 }
 
@@ -265,7 +278,6 @@ function limparForm() {
     document.getElementById('img-preview').classList.remove('visible');
 }
 
-// Preview ao carregar (caso tenha valor do POST)
 window.addEventListener('load', () => {
     const url = document.getElementById('imagem_url').value;
     if (url) previewImagem(url);

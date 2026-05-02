@@ -1,98 +1,135 @@
 <?php
-// =============================================
-//  BUSCA DADOS DO DINOSSAURO NA WIKIPEDIA
-//  Endpoint: buscar_dino.php?nome=Tyrannosaurus
-// =============================================
 header('Content-Type: application/json; charset=utf-8');
 
-$nome = trim($_GET['nome'] ?? '');
-if (empty($nome)) {
-    echo json_encode(['erro' => 'Nome não informado.']);
+if (!isset($_GET['nome']) || empty(trim($_GET['nome']))) {
+    echo json_encode(['erro' => 'Nome do dinossauro não informado.']);
     exit;
 }
 
-$nomeEncoded = urlencode($nome);
-$ctx = stream_context_create([
-    'http' => [
-        'timeout' => 10,
-        'header'  => "User-Agent: DinoApp-CRUD/1.0 (educational project)\r\n",
+$nomeDigitado = trim($_GET['nome']);
+
+$opcoesWiki = [
+    "http" => [
+        "method" => "GET",
+        "header" => "User-Agent: DinoCRUD/1.0 (Projeto Local)\r\n"
+    ],
+    "ssl" => [
+        "verify_peer" => false,
+        "verify_peer_name" => false
     ]
-]);
+];
+$contextoWiki = stream_context_create($opcoesWiki);
 
-/**
- * Tenta buscar na Wikipedia (PT → EN → Wikidata)
- */
-function buscarWikipedia(string $nomeEncoded, string $lang, $ctx): ?array {
-    $url    = "https://{$lang}.wikipedia.org/api/rest_v1/page/summary/{$nomeEncoded}";
-    $result = @file_get_contents($url, false, $ctx);
-    if (!$result) return null;
-    $data   = json_decode($result, true);
-    if (!isset($data['title']) || ($data['type'] ?? '') === 'disambiguation') return null;
-    return $data;
-}
+// 1. PESQUISA E CORREÇÃO DO NOME
+$urlBusca = "https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=" . urlencode($nomeDigitado) . "&utf8=&format=json&srlimit=1";
+$respostaBusca = @file_get_contents($urlBusca, false, $contextoWiki);
 
-$data = buscarWikipedia($nomeEncoded, 'pt', $ctx)
-     ?? buscarWikipedia($nomeEncoded, 'en', $ctx);
-
-if (!$data) {
-    // Tenta busca genérica via API de busca da Wikipedia
-    $searchUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" . $nomeEncoded . "+dinosaur&format=json&srlimit=1";
-    $searchRes = @file_get_contents($searchUrl, false, $ctx);
-    if ($searchRes) {
-        $searchData = json_decode($searchRes, true);
-        $firstResult = $searchData['query']['search'][0]['title'] ?? null;
-        if ($firstResult) {
-            $data = buscarWikipedia(urlencode($firstResult), 'en', $ctx);
-        }
-    }
-}
-
-if (!$data) {
-    echo json_encode(['erro' => 'Dinossauro não encontrado na Wikipedia. Tente outro nome ou preencha manualmente.']);
+if (!$respostaBusca) {
+    echo json_encode(['erro' => 'Erro de conexão com a Wikipedia.']);
     exit;
 }
 
-// =============================================
-//  Extrai campos relevantes da resposta
-// =============================================
-$descricao   = $data['extract'] ?? '';
-$imagem      = $data['thumbnail']['source'] ?? '';
-
-// Tenta pegar imagem em alta resolução via API de imagem
-if (!empty($data['originalimage']['source'])) {
-    $imagem = $data['originalimage']['source'];
+$dadosBusca = json_decode($respostaBusca, true);
+if (empty($dadosBusca['query']['search'])) {
+    echo json_encode(['erro' => 'Dinossauro não encontrado nem por aproximação.']);
+    exit;
 }
 
-// Heurística para extrair período geológico do texto
-$periodo = '';
-$periodos = [
-    'Cretáceo' => ['Cretaceous', 'Cretáceo', 'Cretaceo'],
-    'Jurássico' => ['Jurassic', 'Jurássico', 'Jurassico'],
-    'Triássico' => ['Triassic', 'Triássico', 'Triassico'],
-    'Permiano'  => ['Permian', 'Permiano'],
-    'Devoniano' => ['Devonian', 'Devoniano'],
-];
-foreach ($periodos as $ptNome => $keywords) {
-    foreach ($keywords as $kw) {
-        if (stripos($descricao, $kw) !== false) {
-            $periodo = $ptNome;
-            break 2;
+$tituloCorrigido = $dadosBusca['query']['search'][0]['title'];
+
+// 2. BUSCA DE TEXTOS E IMAGEM DE BACKUP
+$urlWiki = "https://pt.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages&exintro&titles=" . urlencode($tituloCorrigido) . "&format=json&explaintext=1&pithumbsize=1000";
+$respostaWiki = @file_get_contents($urlWiki, false, $contextoWiki);
+$dadosWiki = json_decode($respostaWiki, true);
+
+$descricao = "";
+$periodo = "";
+$dieta = "";
+$imagem_url = "";
+
+if (isset($dadosWiki['query']['pages'])) {
+    $primeiraPagina = reset($dadosWiki['query']['pages']);
+    
+    if (isset($primeiraPagina['extract'])) {
+        $textoWiki = $primeiraPagina['extract'];
+        $descricao = mb_substr($textoWiki, 0, 400) . "..."; 
+
+        if (preg_match('/(Cretáceo|Jurássico|Triássico|Mesozoico)/i', $textoWiki, $matches)) {
+            $periodo = $matches[0];
+        }
+        if (preg_match('/(carnívoro|herbívoro|onívoro)/i', $textoWiki, $matches)) {
+            $dieta = ucfirst(strtolower($matches[0]));
+        }
+    }
+    
+    // Deixa a imagem principal (fóssil) como plano B
+    if (isset($primeiraPagina['thumbnail']['source'])) {
+        $imagem_url = $primeiraPagina['thumbnail']['source'];
+    }
+}
+
+// 3. BUSCA DE IMAGEM ILUSTRATIVA (FILTRO ANTI-FÓSSIL)
+$urlTodasImagens = "https://pt.wikipedia.org/w/api.php?action=query&prop=images&titles=" . urlencode($tituloCorrigido) . "&format=json&imlimit=50";
+$respostaTodasImagens = @file_get_contents($urlTodasImagens, false, $contextoWiki);
+$dadosTodasImagens = json_decode($respostaTodasImagens, true);
+
+$imagemEscolhida = "";
+
+if (isset($dadosTodasImagens['query']['pages'])) {
+    $paginaImagens = reset($dadosTodasImagens['query']['pages']);
+    
+    if (isset($paginaImagens['images'])) {
+        foreach ($paginaImagens['images'] as $img) {
+            $tituloImg = strtolower($img['title']);
+            
+            // Pula arquivos que claramente não são a ilustração do animal vivo
+            if (
+                strpos($tituloImg, 'skeleton') !== false ||
+                strpos($tituloImg, 'esqueleto') !== false ||
+                strpos($tituloImg, 'skull') !== false ||
+                strpos($tituloImg, 'crânio') !== false ||
+                strpos($tituloImg, 'cranio') !== false ||
+                strpos($tituloImg, 'fossil') !== false ||
+                strpos($tituloImg, 'fóssil') !== false ||
+                strpos($tituloImg, 'bone') !== false ||
+                strpos($tituloImg, 'osso') !== false ||
+                strpos($tituloImg, 'scale') !== false ||
+                strpos($tituloImg, 'size') !== false ||
+                strpos($tituloImg, 'map') !== false ||
+                strpos($tituloImg, '.svg') !== false ||
+                strpos($tituloImg, '.ogg') !== false
+            ) {
+                continue;
+            }
+
+            // Achou a primeira imagem que passou no filtro!
+            $imagemEscolhida = $img['title'];
+            break;
         }
     }
 }
 
-// Heurística para extrair dieta
-$dieta = '';
-if (preg_match('/carnívoro|carnivore|meat.eating/i', $descricao)) $dieta = 'Carnívoro';
-elseif (preg_match('/herbívoro|herbivore|plant.eating/i', $descricao)) $dieta = 'Herbívoro';
-elseif (preg_match('/onívoro|omnivore/i', $descricao)) $dieta = 'Onívoro';
-elseif (preg_match('/piscívoro|piscivore|fish.eating/i', $descricao)) $dieta = 'Piscívoro';
+// Se achou uma ilustração melhor, pede o link direto dela para a Wiki
+if (!empty($imagemEscolhida)) {
+    $urlInfoImg = "https://pt.wikipedia.org/w/api.php?action=query&titles=" . urlencode($imagemEscolhida) . "&prop=imageinfo&iiprop=url&format=json";
+    $respostaInfo = @file_get_contents($urlInfoImg, false, $contextoWiki);
+    $dadosInfo = json_decode($respostaInfo, true);
+    
+    if (isset($dadosInfo['query']['pages'])) {
+        $paginaInfo = reset($dadosInfo['query']['pages']);
+        if (isset($paginaInfo['imageinfo'][0]['url'])) {
+            $imagem_url = $paginaInfo['imageinfo'][0]['url']; // Substitui o fóssil pela ilustração
+        }
+    }
+}
 
+// 4. RETORNO
 echo json_encode([
-    'nome'       => $data['title'] ?? $nome,
-    'descricao'  => mb_substr($descricao, 0, 800),
-    'imagem_url' => $imagem,
-    'periodo'    => $periodo,
-    'dieta'      => $dieta,
-    'wikipedia'  => $data['content_urls']['desktop']['page'] ?? '',
-], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    'nome' => $tituloCorrigido,
+    'descricao' => $descricao,
+    'periodo' => $periodo,
+    'dieta' => $dieta,
+    'imagem_url' => $imagem_url,
+    'wikipedia' => "https://pt.wikipedia.org/wiki/" . urlencode(str_replace(' ', '_', $tituloCorrigido))
+]);
+?>

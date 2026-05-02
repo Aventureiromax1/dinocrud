@@ -1,0 +1,12 @@
+{
+  "name": "dinocrud",
+  "version": "1.0.0",
+  "description": "CRUD de dinossauros em PHP",
+  "main": "index.php",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["crud", "php"],
+  "author": "aventureiromax1",
+  "license": "ISC"
+}
