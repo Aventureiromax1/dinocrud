@@ -1,7 +1,6 @@
 <?php
 // =============================================
 //  CONFIGURAÇÃO DO BANCO DE DADOS
-//  Altere os valores abaixo conforme seu ambiente
 // =============================================
 $host    = 'localhost';
 $db      = 'dinocrud';

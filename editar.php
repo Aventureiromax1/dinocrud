@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Re-populate from POST after error
+    // Atualiza os dados do formulário com os valores enviados (mesmo que haja erros)
     $dino = array_merge($dino, compact('nome','periodo','dieta','comprimento','peso','descricao','imagem_url'));
 }
 ?>
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="alert alert-danger">❌ <?= htmlspecialchars($e) ?></div>
         <?php endforeach; ?>
 
-        <!-- Auto-fill panel -->
+        <!-- Painel de Recarregamento Automático -->
         <div class="autofill-panel">
             <h3>🤖 Recarregar dados da Wikipedia</h3>
             <p style="color:var(--muted);font-size:.85rem;margin-bottom:.85rem;">

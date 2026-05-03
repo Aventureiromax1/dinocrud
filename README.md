@@ -1,6 +1,6 @@
 # 🦕 DinoCRUD – Cadastro de Dinossauros em PHP
 
-Sistema CRUD completo para cadastro e gerenciamento de dinossauros, com preenchimento automático via Wikipedia.
+Sistema CRUD para cadastro e gerenciamento de dinossauros, com preenchimento automático via Wikipedia.
 
 ---
 
@@ -37,7 +37,7 @@ Abra o arquivo **`db.php`** e altere as credenciais:
 
 ```php
 $host    = 'localhost';   // servidor do MySQL
-$db      = 'dinossauros_db';  // nome do banco (criado automaticamente)
+$db      = 'dinossauros_db';  // nome do banco
 $user    = 'root';        // usuário do MySQL
 $pass    = '';            // senha do MySQL
 ```

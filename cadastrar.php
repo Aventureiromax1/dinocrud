@@ -68,7 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Digite o nome do dinossauro em inglês ou português e clique em Buscar para preencher os campos automaticamente.
             </p>
             <div class="autofill-row">
-                <!-- Adicionado o list="dicas-dinos" aqui -->
                 <input
                     type="text"
                     id="autofill-input"
@@ -211,7 +210,9 @@ async function buscarDino() {
     const nome   = input.value.trim();
 
     if (!nome) { input.focus(); return; }
-
+    
+    document.getElementById('imagem_url').value = ''; 
+    previewImagem('');
     status.innerHTML = '<span class="spinner"></span> Buscando na Wikipedia…';
     btn.disabled = true;
 
@@ -228,10 +229,8 @@ async function buscarDino() {
         // Preenche os campos
         if (data.nome)       document.getElementById('nome').value        = data.nome;
         if (data.descricao)  document.getElementById('descricao').value   = data.descricao;
-        if (data.imagem_url) {
-            document.getElementById('imagem_url').value = data.imagem_url;
-            previewImagem(data.imagem_url);
-        }
+        document.getElementById('imagem_url').value = data.imagem_url || '';
+previewImagem(data.imagem_url || '');
         if (data.periodo)    preencherSelect('periodo', data.periodo);
         if (data.dieta)      preencherSelect('dieta', data.dieta);
 

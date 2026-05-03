@@ -181,7 +181,7 @@ $msgType = $_GET['tipo_msg'] ?? 'success';
     </div>
 
     <footer class="footer">
-        DinoCRUD &copy; <?= date('Y') ?> — Desenvolvido com <span>❤️</span> e muitos fósseis
+        DinoCRUD &copy; <?= date('Y') ?>
     </footer>
 </div>
 </body>
