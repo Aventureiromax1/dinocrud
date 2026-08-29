@@ -2,6 +2,19 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\DinossauroController;
+use App\Http\Controllers\Auth\GoogleController;
+
+// ==========================================
+// AUTENTICAÇÃO (GOOGLE OAUTH)
+// ==========================================
+Route::get('/login', [GoogleController::class, 'login'])->name('login');
+Route::get('/logout', [GoogleController::class, 'logout'])->name('logout');
+
+// Redireciona o usuário para o Google
+Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('auth.google');
+
+// Callback onde o Google retorna os dados do usuário
+Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 
 // ==========================================
 // ROTAS PÚBLICAS / VISÃO GERAL

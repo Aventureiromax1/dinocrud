@@ -15,10 +15,28 @@
             <a href="{{ route('home') }}" class="brand-logo dino-title" style="display:flex;align-items:center;gap:8px;font-family:'Playfair Display',serif;color:#f5deb3;font-weight:bold;">
                 <span style="font-size:1.8rem">🦕</span> DinoCRUD
             </a>
-            <ul id="nav-mobile" class="right hide-on-med-and-down">
+            <ul id="nav-mobile" class="right hide-on-med-and-down" style="display: flex; align-items: center;">
                 <li><a href="{{ route('home') }}" class="amber-text text-lighten-4">📋 Acervo Público</a></li>
                 <li><a href="{{ route('dinossauro.adicionar_publico') }}" class="amber-text text-lighten-4">➕ Registrar</a></li>
                 <li><a href="{{ route('admin.dinossauros') }}" class="amber-text text-accent-2" style="font-weight:600"><i class="material-icons left">dashboard</i> Painel Admin</a></li>
+                @if(auth()->check())
+                    <li>
+                        <span class="grey-text text-lighten-2" style="margin: 0 10px; font-size: 0.9rem;">
+                            👤 {{ auth()->user()->name }}
+                        </span>
+                    </li>
+                    <li>
+                        <a href="{{ route('logout') }}" class="red-text text-lighten-3" style="font-size: 0.9rem;" title="Encerrar Sessão">
+                            <i class="material-icons left" style="margin-right: 4px;">exit_to_app</i> Sair
+                        </a>
+                    </li>
+                @else
+                    <li>
+                        <a href="{{ route('login') }}" class="btn amber darken-3 waves-effect waves-light" style="border-radius: 20px; font-size: 0.85rem; margin-left: 10px; height: 36px; line-height: 36px;">
+                            <i class="material-icons left" style="margin-right: 4px; line-height: 36px;">account_circle</i> Entrar
+                        </a>
+                    </li>
+                @endif
             </ul>
         </div>
     </nav>
