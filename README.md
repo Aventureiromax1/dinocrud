@@ -1,130 +1,124 @@
-# 🦕 DinoCRUD – Cadastro de Dinossauros em PHP
+# 🦕 DinoCRUD – Laravel Edition
 
-Sistema CRUD para cadastro e gerenciamento de dinossauros, com preenchimento automático via Wikipedia.
+Sistema de cadastro e gerenciamento de dinossauros desenvolvido em **Laravel**, espelhando o molde e a arquitetura do projeto [Arthur-Felicio2/form_laravel](https://github.com/Arthur-Felicio2/form_laravel).
 
 ---
 
-## 📁 Estrutura de Arquivos
+## 📁 Estrutura do Projeto
 
 ```
 dinocrud/
-├── db.php           → Conexão com o banco de dados (configuração aqui)
-├── buscar_dino.php  → Endpoint AJAX que busca dados na Wikipedia API
-├── index.php        → Listagem / Dashboard principal
-├── cadastrar.php    → Formulário de cadastro (com auto-preenchimento)
-├── editar.php       → Formulário de edição
-├── deletar.php      → Confirmação e exclusão
-├── ver.php          → Visualização detalhada de um dinossauro
-├── style.css        → Estilos globais (tema fóssil/pré-histórico)
-└── README.md        → Este arquivo
+├── app/
+│   ├── Http/
+│   │   └── Controllers/
+│   │       ├── Controller.php
+│   │       ├── Admin/
+│   │       │   └── DinossauroController.php  → Controller Web (CRUD, Uploads, Filtros)
+│   │       └── api/
+│   │           └── apiDinossauros.php        → Controller REST API
+│   ├── Models/
+│   │   └── Dinossauro.php                    → Model Eloquent
+│   └── Providers/
+│       └── AppServiceProvider.php
+├── bootstrap/
+│   ├── app.php                               → Configuração de rotas e middlewares
+│   └── providers.php
+├── config/
+│   ├── app.php
+│   └── database.php                          → SQLite por padrão ou MySQL
+├── database/
+│   ├── migrations/
+│   │   └── 2026_01_01_000000_create_dinossauros_table.php
+│   ├── seeders/
+│   │   └── DatabaseSeeder.php                → Seed com dinossauros iniciais
+│   └── database.sqlite
+├── public/
+│   ├── index.php                             → Ponto de entrada do Laravel
+│   ├── css/style.css                         → Estilos com tema pré-histórico
+│   └── img/dinossauros/                      → Uploads de fotos
+├── resources/
+│   └── views/
+│       ├── layout/
+│       │   ├── site.blade.php                → Layout mestre
+│       │   ├── _cabecalho.blade.php          → Navbar Materialize
+│       │   └── _rodape.blade.php             → Rodapé
+│       ├── admin/
+│       │   └── dinossauros/
+│       │       ├── index.blade.php           → Painel de gerenciamento (Admin)
+│       │       ├── adicionar.blade.php       → Cadastro com auto-preenchimento
+│       │       ├── editar.blade.php          → Edição
+│       │       └── _form.blade.php           → Formulário reaproveitável
+│       ├── view_dinossauros.blade.php        → Galeria pública (Cards)
+│       └── view_form.blade.php               → Cadastro público
+├── routes/
+│   ├── web.php                               → Rotas Web
+│   ├── api.php                               → Rotas API REST (apiResource)
+│   └── console.php
+├── artisan                                   → CLI do Laravel
+├── composer.json
+└── .env
 ```
 
 ---
 
-## ⚙️ Requisitos
+## 🚀 Como Executar o Projeto
 
-- PHP 7.4 ou superior
-- MySQL 5.7 ou superior (ou MariaDB)
-- Extensões PHP: `pdo`, `pdo_mysql`, `allow_url_fopen` ativo
+### 1. Iniciar o Servidor Laravel
 
----
+Execute o comando padrão do Laravel:
 
-## 🚀 Como configurar
-
-### 1. Configure o banco de dados
-
-Abra o arquivo **`db.php`** e altere as credenciais:
-
-```php
-$host    = 'localhost';   // servidor do MySQL
-$db      = 'dinossauros_db';  // nome do banco
-$user    = 'root';        // usuário do MySQL
-$pass    = '';            // senha do MySQL
+```bash
+php artisan serve
 ```
 
-> ✅ O banco de dados e a tabela são criados **automaticamente** na primeira execução.
-
-### 2. Coloque os arquivos no servidor
-
-- **XAMPP/WAMP**: pasta `htdocs/dinocrud/`
-- **LAMP**: `/var/www/html/dinocrud/`
-
-### 3. Acesse no navegador
-
+Ou através do npm:
+```bash
+npm start
 ```
-http://localhost/dinocrud/index.php
+
+Acesse no navegador:
+```
+http://127.0.0.1:8000
 ```
 
 ---
 
-## 🗄️ Estrutura da Tabela
+## 🧭 Rotas Disponíveis
 
-```sql
-CREATE TABLE dinossauros (
-    id            INT AUTO_INCREMENT PRIMARY KEY,
-    nome          VARCHAR(255)  NOT NULL,
-    periodo       VARCHAR(150),   -- Triássico, Jurássico, Cretáceo…
-    dieta         VARCHAR(100),   -- Carnívoro, Herbívoro, Onívoro, Piscívoro
-    comprimento   VARCHAR(100),   -- Ex: "12 metros"
-    peso          VARCHAR(100),   -- Ex: "7 toneladas"
-    descricao     TEXT,
-    imagem_url    VARCHAR(1000),
-    tipo_cadastro ENUM('manual','automatico') DEFAULT 'manual',
-    criado_em     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-```
+### Rotas Web (`routes/web.php`)
 
----
-
-## 🤖 Preenchimento Automático (Wikipedia)
-
-O sistema usa a **Wikipedia REST API** para buscar dados automaticamente:
-
-1. Na tela de **Cadastrar** ou **Editar**, digite o nome do dinossauro no campo de busca
-2. Clique em **🔍 Buscar**
-3. Os campos são preenchidos automaticamente:
-   - Nome
-   - Descrição (resumo da Wikipedia)
-   - URL da imagem (thumbnail ou imagem original)
-   - Período geológico (extraído do texto via heurística)
-   - Dieta (extraída do texto via heurística)
-
-> 💡 Dica: Use o nome científico em inglês para melhores resultados.  
-> Exemplos: `Tyrannosaurus rex`, `Triceratops`, `Brachiosaurus`, `Velociraptor`
+| Método | Rota | Nome da Rota | Descrição |
+|---|---|---|---|
+| `GET` | `/` ou `/dinossauros` | `home` / `dinossauro.lista_publico` | Galeria pública com cards de dinossauros e busca |
+| `GET` | `/alistar` | `dinossauro.adicionar_publico` | Formulário público de cadastro |
+| `POST` | `/dinossauro/salvar` | `dinossauro.salvar_publico` | Processa o cadastro público |
+| `GET` | `/admin/dinossauros` | `admin.dinossauros` | Painel de controle administrativo |
+| `GET` | `/admin/dinossauros/adicionar` | `admin.dinossauros.adicionar` | Formulário administrativo |
+| `POST` | `/admin/dinossauros/salvar` | `admin.dinossauros.salvar` | Salva registro no painel admin |
+| `GET` | `/admin/dinossauros/editar/{id}` | `admin.dinossauros.editar` | Formulário de edição |
+| `PUT` | `/admin/dinossauros/atualizar/{id}` | `admin.dinossauros.atualizar` | Atualiza registro |
+| `GET` | `/admin/dinossauros/excluir/{id}` | `admin.dinossauros.excluir` | Exclui registro |
+| `GET` | `/api/buscar-wiki?nome={termo}` | `dinossauro.buscar_wiki` | Consulta dinâmica à API da Wikipedia |
 
 ---
 
-## 📄 Funcionalidades do CRUD
+### Rotas da API RESTful (`routes/api.php`)
 
-| Operação | Arquivo | Descrição |
-|----------|---------|-----------|
-| **Listar**   | `index.php`     | Grid de cards com busca e filtros |
-| **Criar**    | `cadastrar.php` | Formulário + auto-preenchimento Wikipedia |
-| **Ler**      | `ver.php`       | Página de detalhe do dinossauro |
-| **Editar**   | `editar.php`    | Formulário pré-preenchido + recarregar Wikipedia |
-| **Deletar**  | `deletar.php`   | Confirmação antes de excluir |
+Controladas pelo [`app/Http/Controllers/api/apiDinossauros.php`](file:///Users/aventureiromax/dinocrud/app/Http/Controllers/api/apiDinossauros.php):
 
----
-
-## 🛠️ Possíveis problemas
-
-**"allow_url_fopen disabled"**: Ative no `php.ini`:
-```
-allow_url_fopen = On
-```
-
-**Imagens não carregam**: Verifique se a URL da imagem é pública e acessível.
-
-**Banco de dados não conecta**: Verifique se o MySQL está rodando e as credenciais em `db.php`.
+| Método | Endpoint | Ação do Controller | Código HTTP |
+|---|---|---|---|
+| `GET` | `/api/dinossauros` | `index()` | `200 OK` (Lista todos em JSON) |
+| `POST` | `/api/dinossauros` | `store(Request)` | `201 Created` (Cria novo registro) |
+| `GET` | `/api/dinossauros/{id}` | `show($id)` | `200 OK` / `404 Not Found` |
+| `PUT` | `/api/dinossauros/{id}` | `update(Request, $id)` | `200 OK` / `404 Not Found` |
+| `DELETE` | `/api/dinossauros/{id}` | `destroy($id)` | `200 OK` / `404 Not Found` |
 
 ---
 
-## 🎨 Design
+## 🤖 Preenchimento Automático via Wikipedia
 
-Tema **Fóssil / Pré-histórico** com:
-- Paleta escura em âmbar e dourado
-- Tipografia Playfair Display + DM Sans (Google Fonts)
-- Cards com hover animado
-- Badges de tipo (Manual / Wikipedia)
-- Preview de imagem em tempo real
+Ao preencher o formulário (seja público ou no painel administrativo):
+1. Digite o nome do dinossauro (ex: *Tyrannosaurus rex*, *Triceratops*, *Velociraptor*).
+2. Clique em **Buscar**.
+3. Os campos **Nome**, **Descrição**, **Período**, **Dieta** e **Imagem** são preenchidos automaticamente.
